@@ -5,13 +5,17 @@ typedef struct {
 } Vector2d;
 
 typedef struct {
-    int height, width;
+    double x, y;
+} Vector2f;
+
+typedef struct {
+    Vector2d size;
     int **values; // 0 - empty, 1 - snake, 2 - apple
 } Grid;
 
 typedef struct SnakeNode{
-    Vector2 coordinates;
-    SnakeNode *next;
+    Vector2d coordinates;
+    struct SnakeNode *next;
 } SnakeNode;
 
 typedef struct { 

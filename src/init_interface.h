@@ -1,3 +1,3 @@
 #pragma once
 
-void init_window();
+int init_window(Vector2d screen_size);

@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <raylib.h>
 
 #include "datatypes.h"
 #include "menu_screen.h"
@@ -8,49 +9,57 @@
 #include "init_interface.h"
 
 //flexibility
-int *get_block(int **values, int x, int y);
+int *get_block(int **values, Vector2d coordinates);
 void calloc_grid(Grid *map, Vector2d grid_size); //init grid by 0
 void free_grid(Grid *map);
 void free_snake(SnakeNode *tail);
 
 //move snake
 int add_in_front(Grid *map, SnakeNode *head, int direction); // direction: 0 - up, 1 - right, 2 - down, 3 - left
-int remove_tail(Grid *map, SnakeNode *tail);
-SnakeNode *move_snake(Grid *map, SnakeNode *head, SnakeNode *tail, int direction);
+void remove_tail(Grid *map, SnakeNode *tail);
 
 //game
+int menu();
 int game();
 
 int main(){
-    /*
-    init_window();
-    */
+    const Vector2d screen_size = {800, 600};
+    
+    init_window(screen_size);
+    
+    while(!WindowShouldClose()){
+        menu();
+        game();
+    }
+    CloseWindow();
     return 0;
 }
 
-int *get_block(int **values, int x, int y){
-    return values[y]+x;
+int *get_block(int **values, Vector2d coordinates){
+    return values[coordinates.y]+coordinates.x;
 }
 
 void calloc_grid(Grid *map, Vector2d grid_size){
     int i, j;
-    map->height = grid_size.y;
-    map->width = grid_size.x;
-    map->values = malloc(map->height * sizeof(int *));
-    for(i = 0 ; i < map->height ; i++) {
-        map->values[i] = malloc(map->width * sizeof(int));
-        for(j = 0 ; j < map->width ; j++) *get_block(map->values, i, j) = 0;
+    map->size.y = grid_size.y;
+    map->size.x = grid_size.x;
+    map->values = malloc(map->size.y * sizeof(int *));
+    for(i = 0 ; i < map->size.y ; i++) {
+        map->values[i] = malloc(map->size.x * sizeof(int));
+        for(j = 0 ; j < map->size.x ; j++) *get_block(map->values, {j, i}) = 0;
     }
 }
 
 void free_grid(Grid *map){
     int i, j;
-    for(i = 0 ; i < map->height ; i++){
+    for(i = 0 ; i < map->size.y ; i++){
         free(map->values[i]);
     }
+    free(map->values);
 }
 
 void free_snake(SnakeNode *tail){
+    SnakeNode *tmp;
     while (tail != NULL){
         tmp = tail->next;
         free(tail);
@@ -59,7 +68,7 @@ void free_snake(SnakeNode *tail){
 }
 
 
-int add_in_front(Grid *map, SnakeNode *head, int direction){ // 0 = ok, 1 = obstacle, -1 = error
+int add_in_front(Grid *map, SnakeNode *head, int direction){ // 0/1/2(what is in front of snake) = ok, -1 = obstacle
     Vector2d next_coordinates;
     if(direction == 0){
         next_coordinates = {(*head).coordinates.x, (*head).coordinates.y-1};
@@ -71,54 +80,77 @@ int add_in_front(Grid *map, SnakeNode *head, int direction){ // 0 = ok, 1 = obst
         next_coordinates = {(*head).coordinates.x-1, (*head).coordinates.y};
     }
     
-    if(next_coordinates.x < 0 || next_coordinates.x >= map.width  || 
-       next_coordinates.y < 0 || next_coordinates.y >= map.height ||
-       *get_block(map.values, next_coordinates.x, next_coordinates.y) != 0) return 1;
-    
-    *get_block(map.values, next_coordinates.x, next_coordinates.y) = 1; //put new head to map
+    if(next_coordinates.x < 0 || next_coordinates.x >= map.size.x  || 
+       next_coordinates.y < 0 || next_coordinates.y >= map.size.y ||
+       *get_block(map.values, next_coordinates) == 1) return -1;
     
     SnakeNode *next_node = malloc(sizeof(SnakeNode));
     (*next_node).next = NULL;
     (*next_node).coordinates = next_coordinates;
-    (*head).next = new;
+    (*head).next = next_node;
+    
+    int *p = get_block(map.values, next_coordinates), v;
+    v = *p;
+    *p = 1; //put new head to map
+    return v;
+}
+
+void remove_tail(Grid *map, SnakeNode *tail){
+    *get_block(map->values, tail->coordinates) = 0;
+    free(tail);
+}
+
+int menu(){
+    //consts
+    const int targetFPS = 60;
+    const double iterationTime = 1, frameTime = 1.0 / targetFPS;
+
+    //assist variables
+    int i;
+    
+    //menu cycle
+    SetTargetFPS(targetFPS);
+    i = 0;
+    while (!WindowShouldClose()){
+        if(i > targetFPS*iterationTime) i = 0;
+        
+        if(raylib_check_menu_button_pressed()) break;
+
+        // Draw
+        if(i == 0){
+            BeginDrawing();
+
+                ClearBackground(RAYWHITE);
+
+                raylib_draw_menu_screen();
+
+            EndDrawing();
+        }
+        i++;
+    }
     
     return 0;
 }
-
-int remove_tail(Grid *map, SnakeNode *tail){
-    *get_block(map->values, tail->coordinates.x, tail->coordinates.y) = 0;
-    free(tail);
-    return 0;
-}
-
-SnakeNode *move_snake(Grid *map, SnakeNode *head, SnakeNode *tail, int direction){
-    int code = add_in_front(map, head, direction);
-    if(code == -1 || code == 1) return NULL;
-    SnakeNode *new_tail = tail->next;
-    code = remove_tail(map, tail);
-    if(code == -1 || code == 1) return NULL;
-    return new_tail;
-}
-
 
 int game(){
     //consts
-    const Vector2d screen_size = {800, 600}, grid_size = {20, 15}; //.x = width, .y = height
+    const Vector2d grid_size = {20, 15}; //.x = width, .y = height
     const Vector2d startPosition = {grid_size.x/2, grid_size.y/2};
-    const int iterationTime = 1, applesNumber = 1, targetFPS = 60;
-    const double frameTime = 1.0 / targetFPS;
+    const int applesNumber = 1, targetFPS = 60;
+    const double iterationTime = 1;
 
     
     //assist variables
-    int i, j;
+    int i, code;
     
     //grid
     Grid map;
-    calloc_grid(map);
+    calloc_grid(map, grid_size);
+    *get_block(map.values, startPosition) = 1;
     
     //player
     SnakeNode *tail, *head, *tmp;
-    int direction = 0;
+    int direction = 0, prev;
     GameState state = {0, 1};
     
     head = malloc(sizeof(SnakeNode));
@@ -126,10 +158,28 @@ int game(){
     tail = head;
     
     //game cycle
-    SetTargetFPS(60);
+    SetTargetFPS(targetFPS);
     i = 0;
     while (!WindowShouldClose()){
-        if(i > FPS) i = 0;
+        if(i > targetFPS*iteration_time) i = 0;
+        
+        //check game status
+        if(state.mode == 3) {
+            //game over
+            
+            BeginDrawing();
+
+                ClearBackground(RAYWHITE);
+
+                raylib_draw_game_screen(*map, state);
+                
+                
+            EndDrawing();
+            
+            if (GetKeyPressed() != 0) break;
+            
+            continue;
+        }
         
         // check keypress
         if (IsKeyDown(KEY_UP)) direction = 0;
@@ -137,29 +187,41 @@ int game(){
         if (IsKeyDown(KEY_DOWN)) direction = 2;
         if (IsKeyDown(KEY_LEFT)) direction = 3;
 
+        if((prev+direction) % 2 == 0) direction = prev; 
+
         // Draw
-        if((i % FPS) == 0){
+        if(i == 0){
             BeginDrawing();
 
                 ClearBackground(RAYWHITE);
 
-                raylib_draw_game_screen(Grid *map, state);
+                raylib_draw_game_screen(map, state);
                 
-                tmp = move_snake(map, head, tail, direction);
+                prev = direction;
+                code = add_in_front(&map, head, direction);
                 
-                if(tmp == NULL) state.mode = 
+                if(code == -1 || code == 1) {
+                    state.mode = 3;
+                    EndDrawing();
+                    continue;
+                } else if (code == 2) {
+                    state.score++;
+                } else {
+                    tmp = tail->next;
+                    remove_tail(&map, tail);
+                    tail = tmp;
+                }
                 
-                tail = tmp;
                 head = head->next;
-
             EndDrawing();
         }
         i++;
     }
     
     //end
-    free_grid(map);
+    free_grid(&map);
     free_snake(tail);
     
     return 0;
 }
+
