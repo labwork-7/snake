@@ -29,7 +29,7 @@ int main(){
     
     while(!WindowShouldClose()){
         menu();
-        game();
+        if (!WindowShouldClose()) game();
     }
     CloseWindow();
     return 0;
@@ -46,12 +46,12 @@ void calloc_grid(Grid *map, Vector2d grid_size){
     map->values = malloc(map->size.y * sizeof(int *));
     for(i = 0 ; i < map->size.y ; i++) {
         map->values[i] = malloc(map->size.x * sizeof(int));
-        for(j = 0 ; j < map->size.x ; j++) *get_block(map->values, {j, i}) = 0;
+        for(j = 0 ; j < map->size.x ; j++) *get_block(map->values, (Vector2d){j, i}) = 0;
     }
 }
 
 void free_grid(Grid *map){
-    int i, j;
+    int i;
     for(i = 0 ; i < map->size.y ; i++){
         free(map->values[i]);
     }
@@ -71,25 +71,25 @@ void free_snake(SnakeNode *tail){
 int add_in_front(Grid *map, SnakeNode *head, int direction){ // 0/1/2(what is in front of snake) = ok, -1 = obstacle
     Vector2d next_coordinates;
     if(direction == 0){
-        next_coordinates = {(*head).coordinates.x, (*head).coordinates.y-1};
+        next_coordinates = (Vector2d){(*head).coordinates.x, (*head).coordinates.y-1};
     } if(direction == 1){
-        next_coordinates = {(*head).coordinates.x+1, (*head).coordinates.y};
+        next_coordinates = (Vector2d){(*head).coordinates.x+1, (*head).coordinates.y};
     } if(direction == 2){
-        next_coordinates = {(*head).coordinates.x, (*head).coordinates.y+1};
+        next_coordinates = (Vector2d){(*head).coordinates.x, (*head).coordinates.y+1};
     } if(direction == 3){
-        next_coordinates = {(*head).coordinates.x-1, (*head).coordinates.y};
+        next_coordinates = (Vector2d){(*head).coordinates.x-1, (*head).coordinates.y};
     }
     
-    if(next_coordinates.x < 0 || next_coordinates.x >= map.size.x  || 
-       next_coordinates.y < 0 || next_coordinates.y >= map.size.y ||
-       *get_block(map.values, next_coordinates) == 1) return -1;
+    if(next_coordinates.x < 0 || next_coordinates.x >= map->size.x  || 
+       next_coordinates.y < 0 || next_coordinates.y >= map->size.y ||
+       *get_block(map->values, next_coordinates) == 1) return -1;
     
     SnakeNode *next_node = malloc(sizeof(SnakeNode));
     (*next_node).next = NULL;
     (*next_node).coordinates = next_coordinates;
     (*head).next = next_node;
     
-    int *p = get_block(map.values, next_coordinates), v;
+    int *p = get_block(map->values, next_coordinates), v;
     v = *p;
     *p = 1; //put new head to map
     return v;
@@ -103,30 +103,20 @@ void remove_tail(Grid *map, SnakeNode *tail){
 int menu(){
     //consts
     const int targetFPS = 60;
-    const double iterationTime = 1, frameTime = 1.0 / targetFPS;
 
-    //assist variables
-    int i;
-    
     //menu cycle
     SetTargetFPS(targetFPS);
-    i = 0;
     while (!WindowShouldClose()){
-        if(i > targetFPS*iterationTime) i = 0;
-        
         if(raylib_check_menu_button_pressed()) break;
 
         // Draw
-        if(i == 0){
-            BeginDrawing();
+        BeginDrawing();
 
-                ClearBackground(RAYWHITE);
+            ClearBackground(RAYWHITE);
 
-                raylib_draw_menu_screen();
+            raylib_draw_menu_screen();
 
-            EndDrawing();
-        }
-        i++;
+        EndDrawing();
     }
     
     return 0;
@@ -136,7 +126,7 @@ int game(){
     //consts
     const Vector2d grid_size = {20, 15}; //.x = width, .y = height
     const Vector2d startPosition = {grid_size.x/2, grid_size.y/2};
-    const int applesNumber = 1, targetFPS = 60;
+    const int targetFPS = 60;
     const double iterationTime = 1;
 
     
@@ -145,23 +135,23 @@ int game(){
     
     //grid
     Grid map;
-    calloc_grid(map, grid_size);
+    calloc_grid(&map, grid_size);
     *get_block(map.values, startPosition) = 1;
     
     //player
     SnakeNode *tail, *head, *tmp;
-    int direction = 0, prev;
+    int direction = 0, prev = 0;
     GameState state = {0, 1};
     
     head = malloc(sizeof(SnakeNode));
-    *head = {startPosition, NULL};
+    *head = (SnakeNode){startPosition, NULL};
     tail = head;
     
     //game cycle
     SetTargetFPS(targetFPS);
     i = 0;
     while (!WindowShouldClose()){
-        if(i > targetFPS*iteration_time) i = 0;
+        if(i >= targetFPS*iterationTime) i = 0;
         
         //check game status
         if(state.mode == 3) {
@@ -171,7 +161,7 @@ int game(){
 
                 ClearBackground(RAYWHITE);
 
-                raylib_draw_game_screen(*map, state);
+                raylib_draw_game_screen(&map, state);
                 
                 
             EndDrawing();
@@ -189,32 +179,35 @@ int game(){
 
         if((prev+direction) % 2 == 0) direction = prev; 
 
+
         // Draw
-        if(i == 0){
-            BeginDrawing();
+        BeginDrawing();
 
-                ClearBackground(RAYWHITE);
+            ClearBackground(RAYWHITE);
 
-                raylib_draw_game_screen(map, state);
+            raylib_draw_game_screen(&map, state);
+
+        
+            if(i == 0){
+                    prev = direction;
+                    code = add_in_front(&map, head, direction);
+                    
+                    if(code == -1 || code == 1) {
+                        state.mode = 3;
+                        EndDrawing();
+                        continue;
+                    } else if (code == 2) {
+                        state.score++;
+                    } else {
+                        tmp = tail->next;
+                        remove_tail(&map, tail);
+                        tail = tmp;
+                    }
+                    
+                    head = head->next;
                 
-                prev = direction;
-                code = add_in_front(&map, head, direction);
-                
-                if(code == -1 || code == 1) {
-                    state.mode = 3;
-                    EndDrawing();
-                    continue;
-                } else if (code == 2) {
-                    state.score++;
-                } else {
-                    tmp = tail->next;
-                    remove_tail(&map, tail);
-                    tail = tmp;
-                }
-                
-                head = head->next;
-            EndDrawing();
-        }
+            }
+        EndDrawing();
         i++;
     }
     
