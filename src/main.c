@@ -26,11 +26,13 @@ int main(){
     const Vector2d screen_size = {800, 600};
     
     init_window(screen_size);
+    raylib_load_game_textures();
     
     while(!WindowShouldClose()){
         menu();
         if (!WindowShouldClose()) game();
     }
+    raylib_unload_game_textures();
     CloseWindow();
     return 0;
 }
@@ -87,6 +89,7 @@ int add_in_front(Grid *map, SnakeNode *head, int direction){ // 0/1/2(what is in
     SnakeNode *next_node = malloc(sizeof(SnakeNode));
     (*next_node).next = NULL;
     (*next_node).coordinates = next_coordinates;
+    (*next_node).direction = direction;
     (*head).next = next_node;
     
     int *p = get_block(map->values, next_coordinates), v;
@@ -144,7 +147,7 @@ int game(){
     GameState state = {0, 1};
     
     head = malloc(sizeof(SnakeNode));
-    *head = (SnakeNode){startPosition, NULL};
+    *head = (SnakeNode){startPosition, direction, NULL};
     tail = head;
     
     //game cycle
@@ -161,7 +164,7 @@ int game(){
 
                 ClearBackground(RAYWHITE);
 
-                raylib_draw_game_screen(&map, state);
+                raylib_draw_game_screen(&map, tail, state);
                 
                 
             EndDrawing();
@@ -185,7 +188,7 @@ int game(){
 
             ClearBackground(RAYWHITE);
 
-            raylib_draw_game_screen(&map, state);
+            raylib_draw_game_screen(&map, tail, state);
 
         
             if(i == 0){
