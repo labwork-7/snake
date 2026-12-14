@@ -29,11 +29,13 @@ int main(){
     const Vector2d screen_size = {800, 600};
     
     init_window(screen_size);
+    raylib_load_game_textures();
     
     while(!WindowShouldClose()){
         menu();
         if (!WindowShouldClose()) game();
     }
+    raylib_unload_game_textures();
     CloseWindow();
     return 0;
 }
@@ -165,7 +167,7 @@ int game(){
 
                 ClearBackground(RAYWHITE);
 
-                raylib_draw_game_screen(&map, state);
+                raylib_draw_game_screen(&map, tail, state);
                 
                 
             EndDrawing();
@@ -189,7 +191,7 @@ int game(){
 
             ClearBackground(RAYWHITE);
 
-            raylib_draw_game_screen(&map, state);
+            raylib_draw_game_screen(&map, tail, state);
 
         
             if(i == 0){
