@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <raylib.h>
+//#include <time.h>
 
 #include "datatypes.h"
 #include "menu_screen.h"
@@ -21,8 +22,10 @@ void remove_tail(Grid *map, SnakeNode *tail);
 //game
 int menu();
 int game();
+void spawn_apples(Grid *map, int count);
 
 int main(){
+    srand(0);//(unsigned int)time(NULL));
     const Vector2d screen_size = {800, 600};
     
     init_window(screen_size);
@@ -130,7 +133,7 @@ int game(){
     const Vector2d grid_size = {20, 15}; //.x = width, .y = height
     const Vector2d startPosition = {grid_size.x/2, grid_size.y/2};
     const int targetFPS = 60;
-    const double iterationTime = 1;
+    const double iterationTime = 0.2;
 
     
     //assist variables
@@ -140,6 +143,7 @@ int game(){
     Grid map;
     calloc_grid(&map, grid_size);
     *get_block(map.values, startPosition) = 1;
+    spawn_apples(&map, 1);
     
     //player
     SnakeNode *tail, *head, *tmp;
@@ -199,16 +203,19 @@ int game(){
                         state.mode = 3;
                         EndDrawing();
                         continue;
-                    } else if (code == 2) {
+                    }
+                    
+                    head = head->next;
+                    
+                    if (code == 2) {
                         state.score++;
-                    } else {
+                        spawn_apples(&map, 1);
+                    } else if (code == 0) {
                         tmp = tail->next;
                         remove_tail(&map, tail);
                         tail = tmp;
                     }
                     
-                    head = head->next;
-                
             }
         EndDrawing();
         i++;
@@ -221,3 +228,13 @@ int game(){
     return 0;
 }
 
+
+
+void spawn_apples(Grid *map, int count){
+    Vector2d coordinates;
+    for(int i = 0 ; i < count ; i++){
+        coordinates = (Vector2d){rand() % map->size.x, rand() % map->size.y};
+        while(*get_block(map->values, coordinates) != 0) coordinates = (Vector2d){rand() % map->size.x, rand() % map->size.y};
+        *get_block(map->values, coordinates) = 2;
+    }
+}
