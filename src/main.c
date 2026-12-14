@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <raylib.h>
-//#include <time.h>
 
 #include "datatypes.h"
 #include "menu_screen.h"
@@ -22,20 +21,16 @@ void remove_tail(Grid *map, SnakeNode *tail);
 //game
 int menu();
 int game();
-void spawn_apples(Grid *map, int count);
 
 int main(){
-    srand(0);//(unsigned int)time(NULL));
     const Vector2d screen_size = {800, 600};
     
     init_window(screen_size);
-    raylib_load_game_textures();
     
     while(!WindowShouldClose()){
         menu();
         if (!WindowShouldClose()) game();
     }
-    raylib_unload_game_textures();
     CloseWindow();
     return 0;
 }
@@ -92,7 +87,6 @@ int add_in_front(Grid *map, SnakeNode *head, int direction){ // 0/1/2(what is in
     SnakeNode *next_node = malloc(sizeof(SnakeNode));
     (*next_node).next = NULL;
     (*next_node).coordinates = next_coordinates;
-    (*next_node).direction = direction;
     (*head).next = next_node;
     
     int *p = get_block(map->values, next_coordinates), v;
@@ -133,7 +127,7 @@ int game(){
     const Vector2d grid_size = {20, 15}; //.x = width, .y = height
     const Vector2d startPosition = {grid_size.x/2, grid_size.y/2};
     const int targetFPS = 60;
-    const double iterationTime = 0.2;
+    const double iterationTime = 1;
 
     
     //assist variables
@@ -143,7 +137,6 @@ int game(){
     Grid map;
     calloc_grid(&map, grid_size);
     *get_block(map.values, startPosition) = 1;
-    spawn_apples(&map, 1);
     
     //player
     SnakeNode *tail, *head, *tmp;
@@ -151,7 +144,7 @@ int game(){
     GameState state = {0, 1};
     
     head = malloc(sizeof(SnakeNode));
-    *head = (SnakeNode){startPosition, direction, NULL};
+    *head = (SnakeNode){startPosition, NULL};
     tail = head;
     
     //game cycle
@@ -168,7 +161,7 @@ int game(){
 
                 ClearBackground(RAYWHITE);
 
-                raylib_draw_game_screen(&map, tail, state);
+                raylib_draw_game_screen(&map, state);
                 
                 
             EndDrawing();
@@ -192,7 +185,7 @@ int game(){
 
             ClearBackground(RAYWHITE);
 
-            raylib_draw_game_screen(&map, tail, state);
+            raylib_draw_game_screen(&map, state);
 
         
             if(i == 0){
@@ -203,19 +196,16 @@ int game(){
                         state.mode = 3;
                         EndDrawing();
                         continue;
-                    }
-                    
-                    head = head->next;
-                    
-                    if (code == 2) {
+                    } else if (code == 2) {
                         state.score++;
-                        spawn_apples(&map, 1);
-                    } else if (code == 0) {
+                    } else {
                         tmp = tail->next;
                         remove_tail(&map, tail);
                         tail = tmp;
                     }
                     
+                    head = head->next;
+                
             }
         EndDrawing();
         i++;
@@ -228,13 +218,3 @@ int game(){
     return 0;
 }
 
-
-
-void spawn_apples(Grid *map, int count){
-    Vector2d coordinates;
-    for(int i = 0 ; i < count ; i++){
-        coordinates = (Vector2d){rand() % map->size.x, rand() % map->size.y};
-        while(*get_block(map->values, coordinates) != 0) coordinates = (Vector2d){rand() % map->size.x, rand() % map->size.y};
-        *get_block(map->values, coordinates) = 2;
-    }
-}

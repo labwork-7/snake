@@ -15,7 +15,6 @@ typedef struct {
 
 typedef struct SnakeNode{
     Vector2d coordinates;
-    int direction; // 0 - up, 1 - right, 2 - down, 3 - left
     struct SnakeNode *next;
 } SnakeNode;
 
