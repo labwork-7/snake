@@ -184,6 +184,11 @@ int game(){
         if (IsKeyDown(KEY_LEFT)) direction = 3;
 
         if((prev+direction) % 2 == 0) direction = prev; 
+        
+        if((direction == 0 && head->coordinates.y > 0            && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y-1}) == 1) || 
+           (direction == 2 && head->coordinates.y < map.size.y-1 && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y+1}) == 1) ||
+           (direction == 3 && head->coordinates.x > 0            && *get_block(map.values, (Vector2d){head->coordinates.x-1, head->coordinates.y}) == 1) || 
+           (direction == 1 && head->coordinates.x < map.size.x-1 && *get_block(map.values, (Vector2d){head->coordinates.x+1, head->coordinates.y}) == 1)) direction = prev;
 
 
         // Draw
