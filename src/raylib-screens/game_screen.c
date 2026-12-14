@@ -5,6 +5,7 @@
 
 static Texture2D head_tex;
 static Texture2D tail_tex;
+static Texture2D apple_tex;
 static Texture2D body_tex[4][4];
 static bool textures_loaded = false;
 
@@ -12,7 +13,7 @@ static Vector2d last_single_pos = { -1, -1 };
 static int single_dir = 0;
 static int last_mode = 0;
 
-static Texture2D load_snake_texture(const char *filename){
+static Texture2D load_asset_texture(const char *filename){
     char p0[512], p1[512], p2[512], p3[512];
     const char *app_dir = GetApplicationDirectory();
 
@@ -22,13 +23,14 @@ static Texture2D load_snake_texture(const char *filename){
     snprintf(p3, sizeof p3, "snake/assets/%s", filename);
 
     const char *candidates[4] = { p0, p1, p2, p3 };
-    const char *chosen = p0;
+    const char *chosen = NULL;
     for (int i = 0; i < 4; i++){
         if (FileExists(candidates[i])){
             chosen = candidates[i];
             break;
         }
     }
+    if (chosen == NULL) return (Texture2D){ 0 };
 
     Texture2D tex = LoadTexture(chosen);
     if (tex.id != 0){
@@ -43,8 +45,9 @@ void raylib_load_game_textures(void){
     if (textures_loaded) return;
 
     const char dirs[4] = { 'u', 'r', 'd', 'l' };
-    head_tex = load_snake_texture("head.png");
-    tail_tex = load_snake_texture("tail.png");
+    head_tex  = load_asset_texture("head.png");
+    tail_tex  = load_asset_texture("tail.png");
+    apple_tex = load_asset_texture("apple.png");
 
     for (int d_in = 0; d_in < 4; d_in++){
         for (int d_out = 0; d_out < 4; d_out++){
@@ -54,7 +57,7 @@ void raylib_load_game_textures(void){
             }
             char name[16];
             snprintf(name, sizeof name, "%c%c.png", dirs[d_in], dirs[d_out]);
-            body_tex[d_in][d_out] = load_snake_texture(name);
+            body_tex[d_in][d_out] = load_asset_texture(name);
         }
     }
 
@@ -66,8 +69,10 @@ void raylib_unload_game_textures(void){
 
     if (head_tex.id != 0) UnloadTexture(head_tex);
     if (tail_tex.id != 0) UnloadTexture(tail_tex);
-    head_tex = (Texture2D){ 0 };
-    tail_tex = (Texture2D){ 0 };
+    if (apple_tex.id != 0) UnloadTexture(apple_tex);
+    head_tex  = (Texture2D){ 0 };
+    tail_tex  = (Texture2D){ 0 };
+    apple_tex = (Texture2D){ 0 };
 
     for (int d_in = 0; d_in < 4; d_in++){
         for (int d_out = 0; d_out < 4; d_out++){
@@ -88,9 +93,9 @@ static int get_direction(Vector2d from, Vector2d to){
     return 3;                    // left
 }
 
-static void draw_cell_texture(Texture2D tex, Vector2d pos, int cw, int ch, int quarter_turns){
+static void draw_cell_texture(Texture2D tex, Vector2d pos, int cw, int ch, int quarter_turns, Color fallback){
     if (tex.id == 0){
-        DrawRectangle(pos.x * cw, pos.y * ch, cw, ch, DARKGREEN);
+        DrawRectangle(pos.x * cw, pos.y * ch, cw, ch, fallback);
         return;
     }
 
@@ -123,8 +128,10 @@ void raylib_draw_game_screen(Grid *map, SnakeNode *tail, GameState state){
     for (int y = 0; y < map->size.y; y++){
         for (int x = 0; x < map->size.x; x++){
             Color c = ((x + y) % 2) ? LIGHTGRAY : RAYWHITE;
-            if (map->values[y][x] == 2) c = RED;
             DrawRectangle(x * cw, y * ch, cw, ch, c);
+            if (map->values[y][x] == 2){
+                draw_cell_texture(apple_tex, (Vector2d){ x, y }, cw, ch, 0, RED);
+            }
         }
     }
 
@@ -142,18 +149,18 @@ void raylib_draw_game_screen(Grid *map, SnakeNode *tail, GameState state){
                 single_dir = 0;
             }
             last_single_pos = cur->coordinates;
-            draw_cell_texture(head_tex, cur->coordinates, cw, ch, single_dir);
+            draw_cell_texture(head_tex, cur->coordinates, cw, ch, single_dir, DARKGREEN);
         } else if (prev == NULL){
             last_single_pos = (Vector2d){ -1, -1 };
             int d_out = get_direction(cur->coordinates, cur->next->coordinates);
-            draw_cell_texture(tail_tex, cur->coordinates, cw, ch, (d_out + 2) % 4);
+            draw_cell_texture(tail_tex, cur->coordinates, cw, ch, (d_out + 2) % 4, DARKGREEN);
         } else if (cur->next == NULL){
             int d_in = get_direction(prev->coordinates, cur->coordinates);
-            draw_cell_texture(head_tex, cur->coordinates, cw, ch, d_in);
+            draw_cell_texture(head_tex, cur->coordinates, cw, ch, d_in, DARKGREEN);
         } else {
             int d_in  = get_direction(prev->coordinates, cur->coordinates);
             int d_out = get_direction(cur->coordinates, cur->next->coordinates);
-            draw_cell_texture(body_tex[d_in][d_out], cur->coordinates, cw, ch, 0);
+            draw_cell_texture(body_tex[d_in][d_out], cur->coordinates, cw, ch, 0, DARKGREEN);
         }
         prev = cur;
     }
