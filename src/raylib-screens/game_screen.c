@@ -21,6 +21,10 @@ void raylib_draw_game_screen(Grid *map, GameState state){
     DrawText(buf, 10, 10, 20, BLACK);
 
     if (state.mode == 3){
-        DrawText("GAME OVER - press any key", 150, 280, 30, MAROON);
+        const char *text = "GAME OVER - press any key";
+        const int font_size = 30;
+        int text_w = MeasureText(text, font_size);
+        DrawText(text, GetScreenWidth() / 2 - text_w / 2,
+                 GetScreenHeight() / 2 - font_size / 2, font_size, MAROON);
     }
 }
