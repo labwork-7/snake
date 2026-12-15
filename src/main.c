@@ -54,9 +54,16 @@ void calloc_grid(Grid *map, Vector2d grid_size){
     map->size.y = grid_size.y;
     map->size.x = grid_size.x;
     map->values = malloc(map->size.y * sizeof(int *));
+    if (map->values == NULL) return;
     
     for(i = 0 ; i < map->size.y ; i++) {
         map->values[i] = malloc(map->size.x * sizeof(int));
+        if (map->values[i] == NULL) {
+            for (j = 0; j < i; j++) free(map->values[j]);
+            free(map->values);
+            map->values = NULL;
+            return;
+        }
         for(j = 0 ; j < map->size.x ; j++) *get_block(map->values, (Vector2d){j, i}) = 0;
     }
 }
@@ -96,6 +103,7 @@ int add_in_front(Grid *map, SnakeNode *head, int direction){ // 0/1/2(what is in
        *get_block(map->values, next_coordinates) == 1) return -1;
     
     SnakeNode *next_node = malloc(sizeof(SnakeNode));
+    if (next_node == NULL) return -1;
     (*next_node).next = NULL;
     (*next_node).coordinates = next_coordinates;
     (*head).next = next_node;
@@ -147,6 +155,7 @@ int game(Settings settings, int *best_score){
     //grid
     Grid map;
     calloc_grid(&map, grid_size);
+    if (map.values == NULL) return 1;
     
     //player
     SnakeNode *tail, *head, *tmp;
@@ -154,13 +163,21 @@ int game(Settings settings, int *best_score){
     GameState state = {startLength, 1};
     
     head = malloc(sizeof(SnakeNode));
+    if (head == NULL) {
+        free_grid(&map);
+        return 1;
+    }
     *head = (SnakeNode){startPosition, NULL};
     tail = head;
 
     *get_block(map.values, startPosition) = 1;
     
     for (int i = 0; i < startLength - 1; i++){
-        add_in_front(&map, head, direction);
+        if (add_in_front(&map, head, direction) == -1) {
+            free_grid(&map);
+            free_snake(tail);
+            return 1;
+        }
         head  = head->next;
     }
 
