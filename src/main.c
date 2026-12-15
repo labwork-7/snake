@@ -157,40 +157,6 @@ int game(){
     SetTargetFPS(targetFPS);
     i = 0;
     while (!WindowShouldClose()){
-        if(i >= targetFPS*iterationTime) i = 0;
-        
-        //check game status
-        if(state.mode == 3) {
-            //game over
-            
-            BeginDrawing();
-
-                ClearBackground(RAYWHITE);
-
-                raylib_draw_game_screen(&map, tail, state);
-                
-                
-            EndDrawing();
-            
-            if (GetKeyPressed() != 0) break;
-            
-            continue;
-        }
-        
-        // check keypress
-        if (IsKeyDown(KEY_UP)) direction = 0;
-        if (IsKeyDown(KEY_RIGHT)) direction = 1;
-        if (IsKeyDown(KEY_DOWN)) direction = 2;
-        if (IsKeyDown(KEY_LEFT)) direction = 3;
-
-        if((prev+direction) % 2 == 0) direction = prev; 
-        
-        if((direction == 0 && head->coordinates.y > 0            && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y-1}) == 1) || 
-           (direction == 2 && head->coordinates.y < map.size.y-1 && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y+1}) == 1) ||
-           (direction == 3 && head->coordinates.x > 0            && *get_block(map.values, (Vector2d){head->coordinates.x-1, head->coordinates.y}) == 1) || 
-           (direction == 1 && head->coordinates.x < map.size.x-1 && *get_block(map.values, (Vector2d){head->coordinates.x+1, head->coordinates.y}) == 1)) direction = prev;
-
-
         // Draw
         BeginDrawing();
 
@@ -198,31 +164,62 @@ int game(){
 
             raylib_draw_game_screen(&map, tail, state);
 
-        
-            if(i == 0){
-                    prev = direction;
-                    code = add_in_front(&map, head, direction);
-                    
-                    if(code == -1 || code == 1) {
-                        state.mode = 3;
-                        EndDrawing();
-                        continue;
-                    }
-                    
-                    head = head->next;
-                    
-                    if (code == 2) {
-                        state.score++;
-                        spawn_apples(&map, 1);
-                    } else if (code == 0) {
-                        tmp = tail->next;
-                        remove_tail(&map, tail);
-                        tail = tmp;
-                    }
-                    
-            }
         EndDrawing();
-        i++;
+        
+        //check game status
+        if(state.mode == 3) {
+            //game over
+            if (GetKeyPressed() != 0) break;
+            
+        } else if (state.mode == 2) {
+            //pause mode
+            if (IsKeyPressed(KEY_SPACE)) {
+                state.mode = 1;
+            }
+            
+        } else if (state.mode == 1) {
+            if(i >= targetFPS*iterationTime) i = 0;
+            
+            // check keypress
+            if (IsKeyDown(KEY_UP)) direction = 0;
+            if (IsKeyDown(KEY_RIGHT)) direction = 1;
+            if (IsKeyDown(KEY_DOWN)) direction = 2;
+            if (IsKeyDown(KEY_LEFT)) direction = 3;
+            if (IsKeyPressed(KEY_SPACE)) {
+                state.mode = 2;
+                continue;
+            }
+
+            if((prev+direction) % 2 == 0) direction = prev; 
+            
+            if((direction == 0 && head->coordinates.y > 0            && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y-1}) == 1) || 
+               (direction == 2 && head->coordinates.y < map.size.y-1 && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y+1}) == 1) ||
+               (direction == 3 && head->coordinates.x > 0            && *get_block(map.values, (Vector2d){head->coordinates.x-1, head->coordinates.y}) == 1) || 
+               (direction == 1 && head->coordinates.x < map.size.x-1 && *get_block(map.values, (Vector2d){head->coordinates.x+1, head->coordinates.y}) == 1)) direction = prev;
+               
+            if(i == 0){
+                prev = direction;
+                code = add_in_front(&map, head, direction);
+                
+                if(code == -1 || code == 1) {
+                    state.mode = 3;
+                    continue;
+                }
+                
+                head = head->next;
+                
+                if (code == 2) {
+                    state.score++;
+                    spawn_apples(&map, 1);
+                } else if (code == 0) {
+                    tmp = tail->next;
+                    remove_tail(&map, tail);
+                    tail = tmp;
+                }
+            }
+            i++;
+
+        }
     }
     
     //end
