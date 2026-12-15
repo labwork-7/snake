@@ -131,7 +131,7 @@ int game(Settings settings){
     //consts
     const Vector2d grid_size = {20, 15}; //.x = width, .y = height
     const Vector2d startPosition = {grid_size.x/2, grid_size.y/2};
-    const int targetFPS = 60;
+    const int targetFPS = 60, startLength = 3;
     const double iterationTime = 1 / settings.speed;
 
     
@@ -145,7 +145,7 @@ int game(Settings settings){
     //player
     SnakeNode *tail, *head, *tmp;
     int direction = 0, prev = 0;
-    GameState state = {0, 1};
+    GameState state = {0, startLength};
     
     head = malloc(sizeof(SnakeNode));
     *head = (SnakeNode){startPosition, NULL};
@@ -153,7 +153,7 @@ int game(Settings settings){
 
     *get_block(map.values, startPosition) = 1;
     
-    for (int i = 0; i < 2; i++){
+    for (int i = 0; i < startLength - 1; i++){
         add_in_front(&map, head, direction);
         head  = head->next;
     }
