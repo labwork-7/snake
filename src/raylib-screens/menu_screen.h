@@ -2,5 +2,5 @@
 
 #include "datatypes.h"
 
-void raylib_draw_menu_screen();
-int raylib_check_menu_button_pressed();
+void raylib_draw_menu_screen(Settings settings);
+int raylib_check_menu_button_pressed(Settings *settings);

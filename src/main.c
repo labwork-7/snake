@@ -141,8 +141,6 @@ int game(Settings settings){
     //grid
     Grid map;
     calloc_grid(&map, grid_size);
-    *get_block(map.values, startPosition) = 1;
-    spawn_apples(&map, 1);
     
     //player
     SnakeNode *tail, *head, *tmp;
@@ -152,7 +150,16 @@ int game(Settings settings){
     head = malloc(sizeof(SnakeNode));
     *head = (SnakeNode){startPosition, NULL};
     tail = head;
+
+    *get_block(map.values, startPosition) = 1;
     
+    for (int i = 0; i < 2; i++){
+        add_in_front(&map, head, direction);
+        head  = head->next;
+    }
+
+    spawn_apples(&map, 1);
+
     //game cycle
     SetTargetFPS(targetFPS);
     i = 0;
