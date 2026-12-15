@@ -20,20 +20,20 @@ int add_in_front(Grid *map, SnakeNode *head, int direction); // direction: 0 - u
 void remove_tail(Grid *map, SnakeNode *tail);
 
 //game
-int menu();
-int game();
+Settings menu(Settings settings);
+int game(Settings settings);
 void spawn_apples(Grid *map, int count);
 
 int main(){
     srand(0);//(unsigned int)time(NULL));
     const Vector2d screen_size = {800, 600};
-    
+    Settings settings = {5.0};
     init_window(screen_size);
     raylib_load_game_textures();
     
     while(!WindowShouldClose()){
-        menu();
-        if (!WindowShouldClose()) game();
+        settings = menu(settings);
+        if (!WindowShouldClose()) game(settings);
     }
     raylib_unload_game_textures();
     CloseWindow();
@@ -105,34 +105,34 @@ void remove_tail(Grid *map, SnakeNode *tail){
     free(tail);
 }
 
-int menu(){
+Settings menu(Settings settings){
     //consts
     const int targetFPS = 60;
 
     //menu cycle
     SetTargetFPS(targetFPS);
     while (!WindowShouldClose()){
-        if(raylib_check_menu_button_pressed()) break;
+        if(raylib_check_menu_button_pressed(&settings)) break;
 
         // Draw
         BeginDrawing();
 
             ClearBackground(RAYWHITE);
 
-            raylib_draw_menu_screen();
+            raylib_draw_menu_screen(settings);
 
         EndDrawing();
     }
     
-    return 0;
+    return settings;
 }
 
-int game(){
+int game(Settings settings){
     //consts
     const Vector2d grid_size = {20, 15}; //.x = width, .y = height
     const Vector2d startPosition = {grid_size.x/2, grid_size.y/2};
     const int targetFPS = 60;
-    const double iterationTime = 0.2;
+    const double iterationTime = 1 / settings.speed;
 
     
     //assist variables

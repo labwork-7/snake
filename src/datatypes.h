@@ -23,3 +23,7 @@ typedef struct {
     int mode; // 0 - game haven't started yet; 1 - resume mode; 2 - pause mode; 3 - game terminated
 
 } GameState;
+
+typedef struct {
+    double speed;
+} Settings;
