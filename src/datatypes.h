@@ -20,7 +20,7 @@ typedef struct SnakeNode{
 
 typedef struct { 
     int score;
-    int mode; // 0 - game haven't started yet; 1 - resume mode; 2 - pause mode; 3 - game terminated
+    int mode; // 0 - game haven't started yet; 1 - resume mode; 2 - pause mode; 3 - loose(game over); 4 - win(game over)
 
 } GameState;
 

@@ -49,6 +49,7 @@ void calloc_grid(Grid *map, Vector2d grid_size){
     map->size.y = grid_size.y;
     map->size.x = grid_size.x;
     map->values = malloc(map->size.y * sizeof(int *));
+    
     for(i = 0 ; i < map->size.y ; i++) {
         map->values[i] = malloc(map->size.x * sizeof(int));
         for(j = 0 ; j < map->size.x ; j++) *get_block(map->values, (Vector2d){j, i}) = 0;
@@ -145,7 +146,7 @@ int game(Settings settings){
     //player
     SnakeNode *tail, *head, *tmp;
     int direction = 0, prev = 0;
-    GameState state = {0, startLength};
+    GameState state = {startLength, 1};
     
     head = malloc(sizeof(SnakeNode));
     *head = (SnakeNode){startPosition, NULL};
@@ -174,17 +175,22 @@ int game(Settings settings){
         EndDrawing();
         
         //check game status
-        if(state.mode == 3) {
-            //game over
+        if(state.mode == 4) {
+            //you won
             if (GetKeyPressed() != 0) break;
-            
+        } else if(state.mode == 3) {
+            //you losed
+            if (GetKeyPressed() != 0) break;
         } else if (state.mode == 2) {
-            //pause mode
+            //pause
             if (IsKeyPressed(KEY_SPACE)) {
                 state.mode = 1;
             }
             
         } else if (state.mode == 1) {
+            //game mode
+            
+            //increment i
             if(i >= targetFPS*iterationTime) i = 0;
             
             // check keypress
@@ -217,6 +223,10 @@ int game(Settings settings){
                 
                 if (code == 2) {
                     state.score++;
+                    if(state.score == map.size.x*map.size.y) {
+                        state.mode = 4;
+                        continue;
+                    }
                     spawn_apples(&map, 1);
                 } else if (code == 0) {
                     tmp = tail->next;
