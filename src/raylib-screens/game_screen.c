@@ -111,7 +111,7 @@ static void draw_cell_texture(Texture2D tex, Vector2d pos, int cw, int ch, int q
     DrawTexturePro(tex, src, dst, origin, quarter_turns * 90.0f, WHITE);
 }
 
-void raylib_draw_game_screen(Grid *map, SnakeNode *tail, GameState state){
+void raylib_draw_game_screen(Grid *map, SnakeNode *tail, GameState state, int best_score){
     if (!textures_loaded){
         raylib_load_game_textures();
     }
@@ -165,8 +165,8 @@ void raylib_draw_game_screen(Grid *map, SnakeNode *tail, GameState state){
         prev = cur;
     }
 
-    char buf[32];
-    snprintf(buf, sizeof buf, "Score: %d", state.score);
+    char buf[64];
+    snprintf(buf, sizeof buf, "Score: %d   Best: %d", state.score, best_score);
     DrawText(buf, 10, 10, 20, BLACK);
 
     if (state.mode == 2){

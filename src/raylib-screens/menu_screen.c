@@ -1,5 +1,6 @@
 #include <math.h>
 #include <raylib.h>
+#include <stdio.h>
 #include "menu_screen.h"
 
 #define SPEED_COUNT 3
@@ -82,7 +83,7 @@ int raylib_check_menu_button_pressed(Settings *settings){
     return 0;
 }
 
-void raylib_draw_menu_screen(Settings settings){
+void raylib_draw_menu_screen(Settings settings, int best_score){
     const int sw = GetScreenWidth();
     const int sh = GetScreenHeight();
     Vector2 mouse = GetMousePosition();
@@ -128,4 +129,10 @@ void raylib_draw_menu_screen(Settings settings){
     int label_x = (int)(btn.x + (btn.width  - label_w) / 2.0f);
     int label_y = (int)(btn.y + (btn.height - label_size) / 2.0f);
     DrawText(label, label_x, label_y, label_size, RAYWHITE);
+
+    char best_buf[32];
+    snprintf(best_buf, sizeof best_buf, "BEST SCORE: %d", best_score);
+    const int best_size = 22;
+    int best_w = MeasureText(best_buf, best_size);
+    DrawText(best_buf, sw / 2 - best_w / 2, sh / 2 + 140, best_size, DARKGRAY);
 }

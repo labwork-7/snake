@@ -19,21 +19,26 @@ void free_snake(SnakeNode *tail);
 int add_in_front(Grid *map, SnakeNode *head, int direction); // direction: 0 - up, 1 - right, 2 - down, 3 - left
 void remove_tail(Grid *map, SnakeNode *tail);
 
+#define HIGHSCORE_FILE "highscore.txt"
+
 //game
-Settings menu(Settings settings);
-int game(Settings settings);
+Settings menu(Settings settings, int best_score);
+int game(Settings settings, int *best_score);
 void spawn_apples(Grid *map, int count);
+int load_high_score(const char *path);
+void save_high_score(const char *path, int score);
 
 int main(){
     srand(0);//(unsigned int)time(NULL));
     const Vector2d screen_size = {800, 600};
     Settings settings = {5.0};
+    int best_score = load_high_score(HIGHSCORE_FILE);
     init_window(screen_size);
     raylib_load_game_textures();
     
     while(!WindowShouldClose()){
-        settings = menu(settings);
-        if (!WindowShouldClose()) game(settings);
+        settings = menu(settings, best_score);
+        if (!WindowShouldClose()) game(settings, &best_score);
     }
     raylib_unload_game_textures();
     CloseWindow();
@@ -106,7 +111,7 @@ void remove_tail(Grid *map, SnakeNode *tail){
     free(tail);
 }
 
-Settings menu(Settings settings){
+Settings menu(Settings settings, int best_score){
     //consts
     const int targetFPS = 60;
 
@@ -120,7 +125,7 @@ Settings menu(Settings settings){
 
             ClearBackground(RAYWHITE);
 
-            raylib_draw_menu_screen(settings);
+            raylib_draw_menu_screen(settings, best_score);
 
         EndDrawing();
     }
@@ -128,7 +133,7 @@ Settings menu(Settings settings){
     return settings;
 }
 
-int game(Settings settings){
+int game(Settings settings, int *best_score){
     //consts
     const Vector2d grid_size = {20, 15}; //.x = width, .y = height
     const Vector2d startPosition = {grid_size.x/2, grid_size.y/2};
@@ -170,7 +175,7 @@ int game(Settings settings){
 
             ClearBackground(RAYWHITE);
 
-            raylib_draw_game_screen(&map, tail, state);
+            raylib_draw_game_screen(&map, tail, state, *best_score);
 
         EndDrawing();
         
@@ -223,6 +228,10 @@ int game(Settings settings){
                 
                 if (code == 2) {
                     state.score++;
+                    if (state.score > *best_score) {
+                        *best_score = state.score;
+                        save_high_score(HIGHSCORE_FILE, *best_score);
+                    }
                     if(state.score == map.size.x*map.size.y) {
                         state.mode = 4;
                         continue;
@@ -255,4 +264,22 @@ void spawn_apples(Grid *map, int count){
         while(*get_block(map->values, coordinates) != 0) coordinates = (Vector2d){rand() % map->size.x, rand() % map->size.y};
         *get_block(map->values, coordinates) = 2;
     }
+}
+
+int load_high_score(const char *path){
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+
+    int best = 0;
+    if (fscanf(f, "%d", &best) != 1 || best < 0) best = 0;
+    fclose(f);
+    return best;
+}
+
+void save_high_score(const char *path, int score){
+    FILE *f = fopen(path, "w");
+    if (!f) return;
+
+    fprintf(f, "%d\n", score);
+    fclose(f);
 }
