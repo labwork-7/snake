@@ -219,19 +219,27 @@ int game(Settings settings, int *best_score){
                 prev = direction;
                 code = add_in_front(&map, head, direction);
                 
-                if(code == -1 || code == 1) {
+                if(code == -1) {
                     state.mode = 3;
                     continue;
-                }
+                } else if (code == 1 && (head->next->coordinates.x != tail->coordinates.x || head->next->coordinates.y != tail->coordinates.y)) {
+                    state.mode = 3;
+                    head = head->next;
+                    tmp = tail->next;
+                    remove_tail(&map, tail);
+                    tail = tmp;
+                    continue;                    
+                } else if (code == 1) {
+                    tmp = tail->next;
+                    remove_tail(&map, tail);
+                    tail = tmp;
+                    *get_block(map.values, head->next->coordinates) = 1;
+                } 
                 
                 head = head->next;
                 
                 if (code == 2) {
                     state.score++;
-                    if (state.score > *best_score) {
-                        *best_score = state.score;
-                        save_high_score(HIGHSCORE_FILE, *best_score);
-                    }
                     if(state.score == map.size.x*map.size.y) {
                         state.mode = 4;
                         continue;
