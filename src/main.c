@@ -99,8 +99,7 @@ int add_in_front(Grid *map, SnakeNode *head, int direction){ // 0/1/2(what is in
     }
     
     if(next_coordinates.x < 0 || next_coordinates.x >= map->size.x  || 
-       next_coordinates.y < 0 || next_coordinates.y >= map->size.y ||
-       *get_block(map->values, next_coordinates) == 1) return -1;
+       next_coordinates.y < 0 || next_coordinates.y >= map->size.y) return -1;
     
     SnakeNode *next_node = malloc(sizeof(SnakeNode));
     if (next_node == NULL) return -1;
@@ -146,7 +145,7 @@ int game(Settings settings, int *best_score){
     const Vector2d grid_size = {20, 15}; //.x = width, .y = height
     const Vector2d startPosition = {grid_size.x/2, grid_size.y/2};
     const int targetFPS = 60, startLength = 3;
-    const double iterationTime = 1 / settings.speed;
+    double iterationTime = 1.0 / settings.speed;
 
     
     //assist variables
@@ -227,10 +226,10 @@ int game(Settings settings, int *best_score){
 
             if((prev+direction) % 2 == 0) direction = prev; 
             
-            if((direction == 0 && head->coordinates.y > 0            && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y-1}) == 1) || 
-               (direction == 2 && head->coordinates.y < map.size.y-1 && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y+1}) == 1) ||
-               (direction == 3 && head->coordinates.x > 0            && *get_block(map.values, (Vector2d){head->coordinates.x-1, head->coordinates.y}) == 1) || 
-               (direction == 1 && head->coordinates.x < map.size.x-1 && *get_block(map.values, (Vector2d){head->coordinates.x+1, head->coordinates.y}) == 1)) direction = prev;
+            //if((direction == 0 && head->coordinates.y > 0            && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y-1}) == 1) || 
+            //   (direction == 2 && head->coordinates.y < map.size.y-1 && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y+1}) == 1) ||
+            //   (direction == 3 && head->coordinates.x > 0            && *get_block(map.values, (Vector2d){head->coordinates.x-1, head->coordinates.y}) == 1) || 
+            //   (direction == 1 && head->coordinates.x < map.size.x-1 && *get_block(map.values, (Vector2d){head->coordinates.x+1, head->coordinates.y}) == 1)) direction = prev;
                
             if(i == 0){
                 prev = direction;
@@ -257,11 +256,17 @@ int game(Settings settings, int *best_score){
                 
                 if (code == 2) {
                     state.score++;
+                    if (state.score > *best_score) {
+                        *best_score = state.score;
+                        save_high_score(HIGHSCORE_FILE, *best_score);
+                    }
                     if(state.score == map.size.x*map.size.y) {
                         state.mode = 4;
                         continue;
                     }
                     spawn_apples(&map, 1);
+                    iterationTime = 1.0 / settings.speed - state.score / 200.0;
+                    if(iterationTime < 0.08) iterationTime = 0.08;
                 } else if (code == 0) {
                     tmp = tail->next;
                     remove_tail(&map, tail);
