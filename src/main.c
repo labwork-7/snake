@@ -293,9 +293,24 @@ int game(Settings settings, int *best_score){
 
 void spawn_apples(Grid *map, int count){
     Vector2d coordinates;
+    int j, k, brk;
     for(int i = 0 ; i < count ; i++){
         coordinates = (Vector2d){rand() % map->size.x, rand() % map->size.y};
-        while(*get_block(map->values, coordinates) != 0) coordinates = (Vector2d){rand() % map->size.x, rand() % map->size.y};
+        i = 0;
+        while(*get_block(map->values, coordinates) != 0 && i++ < 15) coordinates = (Vector2d){rand() % map->size.x, rand() % map->size.y};
+        if(i >= 15){
+            brk = 0;
+            for(j = 0 ; j < map->size.x ; j++){
+                for(k = 0 ; k < map->size.y ; k++){
+                    if(*get_block(map->values, (Vector2d){j, k}) != 0) {
+                        coordinates = (Vector2d){j, k};
+                        brk = 1;
+                        break;
+                    }
+                }
+                if(brk) break;
+            }
+        }
         *get_block(map->values, coordinates) = 2;
     }
 }

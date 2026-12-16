@@ -40,3 +40,9 @@ The project has been tested with Valgrind:
 ==11221==    still reachable: 306,608 bytes in 3,318 blocks
 ==11221==         suppressed: 32 bytes in 1 blocks
 ```
+
+
+# Team
+
+Creciun Nikita FAF-263\
+Tiscenco Leonid FAF-263
