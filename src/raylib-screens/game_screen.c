@@ -111,7 +111,7 @@ static void draw_cell_texture(Texture2D tex, Vector2d pos, int cw, int ch, int q
     DrawTexturePro(tex, src, dst, origin, quarter_turns * 90.0f, WHITE);
 }
 
-void raylib_draw_game_screen(Grid *map, SnakeNode *tail, GameState state, int best_score){
+void raylib_draw_game_screen(Grid *map, const Snake *snake, GameState state, int best_score){
     if (!textures_loaded){
         raylib_load_game_textures();
     }
@@ -135,34 +135,33 @@ void raylib_draw_game_screen(Grid *map, SnakeNode *tail, GameState state, int be
         }
     }
 
-    SnakeNode *prev = NULL;
-    for (SnakeNode *cur = tail; cur != NULL; cur = cur->next){
-        if (prev == NULL && cur->next == NULL){
-            int dx = cur->coordinates.x - last_single_pos.x;
-            int dy = cur->coordinates.y - last_single_pos.y;
+    for (int i = 0; i < snake->count; i++){
+        Vector2d cur = snake->segments[i].coordinates;
+        if (snake->count == 1){
+            int dx = cur.x - last_single_pos.x;
+            int dy = cur.y - last_single_pos.y;
             if (dx < 0) dx = -dx;
             if (dy < 0) dy = -dy;
 
             if (dx + dy == 1){
-                single_dir = get_direction(last_single_pos, cur->coordinates);
+                single_dir = get_direction(last_single_pos, cur);
             } else if (dx + dy > 1){
                 single_dir = 0;
             }
-            last_single_pos = cur->coordinates;
-            draw_cell_texture(head_tex, cur->coordinates, cw, ch, single_dir, DARKGREEN);
-        } else if (prev == NULL){
+            last_single_pos = cur;
+            draw_cell_texture(head_tex, cur, cw, ch, single_dir, DARKGREEN);
+        } else if (i == 0){
             last_single_pos = (Vector2d){ -1, -1 };
-            int d_out = get_direction(cur->coordinates, cur->next->coordinates);
-            draw_cell_texture(tail_tex, cur->coordinates, cw, ch, (d_out + 2) % 4, DARKGREEN);
-        } else if (cur->next == NULL){
-            int d_in = get_direction(prev->coordinates, cur->coordinates);
-            draw_cell_texture(head_tex, cur->coordinates, cw, ch, d_in, DARKGREEN);
+            int d_out = get_direction(cur, snake->segments[1].coordinates);
+            draw_cell_texture(tail_tex, cur, cw, ch, (d_out + 2) % 4, DARKGREEN);
+        } else if (i == snake->count - 1){
+            int d_in = get_direction(snake->segments[i - 1].coordinates, cur);
+            draw_cell_texture(head_tex, cur, cw, ch, d_in, DARKGREEN);
         } else {
-            int d_in  = get_direction(prev->coordinates, cur->coordinates);
-            int d_out = get_direction(cur->coordinates, cur->next->coordinates);
-            draw_cell_texture(body_tex[d_in][d_out], cur->coordinates, cw, ch, 0, DARKGREEN);
+            int d_in  = get_direction(snake->segments[i - 1].coordinates, cur);
+            int d_out = get_direction(cur, snake->segments[i + 1].coordinates);
+            draw_cell_texture(body_tex[d_in][d_out], cur, cw, ch, 0, DARKGREEN);
         }
-        prev = cur;
     }
 
     char buf[64];

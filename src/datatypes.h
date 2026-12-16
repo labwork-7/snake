@@ -13,10 +13,15 @@ typedef struct {
     int **values; // 0 - empty, 1 - snake, 2 - apple
 } Grid;
 
-typedef struct SnakeNode{
+typedef struct {
     Vector2d coordinates;
-    struct SnakeNode *next;
-} SnakeNode;
+} SnakeSegment;
+
+typedef struct {
+    SnakeSegment *segments; // [0] - tail, [count - 1] - head
+    int count;
+    int capacity;
+} Snake;
 
 typedef struct { 
     int score;

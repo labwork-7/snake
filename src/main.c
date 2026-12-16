@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <raylib.h>
 //#include <time.h>
 
@@ -13,11 +14,12 @@
 int *get_block(int **values, Vector2d coordinates);
 void calloc_grid(Grid *map, Vector2d grid_size); //init grid by 0
 void free_grid(Grid *map);
-void free_snake(SnakeNode *tail);
+int init_snake(Snake *snake, Vector2d start_pos);
+void free_snake(Snake *snake);
 
 //move snake
-int add_in_front(Grid *map, SnakeNode *head, int direction); // direction: 0 - up, 1 - right, 2 - down, 3 - left
-void remove_tail(Grid *map, SnakeNode *tail);
+int add_in_front(Grid *map, Snake *snake, int direction); // direction: 0 - up, 1 - right, 2 - down, 3 - left
+void remove_tail(Grid *map, Snake *snake);
 
 #define HIGHSCORE_FILE "highscore.txt"
 
@@ -76,36 +78,52 @@ void free_grid(Grid *map){
     free(map->values);
 }
 
-void free_snake(SnakeNode *tail){
-    SnakeNode *tmp;
-    while (tail != NULL){
-        tmp = tail->next;
-        free(tail);
-        tail = tmp;
+int init_snake(Snake *snake, Vector2d start_pos){
+    snake->capacity = 4;
+    snake->segments = malloc(snake->capacity * sizeof(SnakeSegment));
+    if(snake->segments == NULL){
+        snake->count = 0;
+        snake->capacity = 0;
+        return -1;
     }
+    snake->segments[0].coordinates = start_pos;
+    snake->count = 1;
+    return 0;
+}
+
+void free_snake(Snake *snake){
+    free(snake->segments);
+    snake->segments = NULL;
+    snake->count = 0;
+    snake->capacity = 0;
 }
 
 
-int add_in_front(Grid *map, SnakeNode *head, int direction){ // 0/1/2(what is in front of snake) = ok, -1 = obstacle
-    Vector2d next_coordinates;
+int add_in_front(Grid *map, Snake *snake, int direction){ // 0/1/2(what is in front of snake) = ok, -1 = obstacle
+    Vector2d head_pos = snake->segments[snake->count - 1].coordinates;
+    Vector2d next_coordinates = head_pos;
     if(direction == 0){
-        next_coordinates = (Vector2d){(*head).coordinates.x, (*head).coordinates.y-1};
+        next_coordinates = (Vector2d){head_pos.x, head_pos.y-1};
     } if(direction == 1){
-        next_coordinates = (Vector2d){(*head).coordinates.x+1, (*head).coordinates.y};
+        next_coordinates = (Vector2d){head_pos.x+1, head_pos.y};
     } if(direction == 2){
-        next_coordinates = (Vector2d){(*head).coordinates.x, (*head).coordinates.y+1};
+        next_coordinates = (Vector2d){head_pos.x, head_pos.y+1};
     } if(direction == 3){
-        next_coordinates = (Vector2d){(*head).coordinates.x-1, (*head).coordinates.y};
+        next_coordinates = (Vector2d){head_pos.x-1, head_pos.y};
     }
     
     if(next_coordinates.x < 0 || next_coordinates.x >= map->size.x  || 
        next_coordinates.y < 0 || next_coordinates.y >= map->size.y) return -1;
     
-    SnakeNode *next_node = malloc(sizeof(SnakeNode));
-    if (next_node == NULL) return -1;
-    (*next_node).next = NULL;
-    (*next_node).coordinates = next_coordinates;
-    (*head).next = next_node;
+    if(snake->count >= snake->capacity){
+        int new_capacity = snake->capacity * 2;
+        SnakeSegment *tmp = realloc(snake->segments, new_capacity * sizeof(SnakeSegment));
+        if(tmp == NULL) return -1;
+        snake->segments = tmp;
+        snake->capacity = new_capacity;
+    }
+    snake->segments[snake->count].coordinates = next_coordinates;
+    snake->count++;
     
     int *p = get_block(map->values, next_coordinates), v;
     v = *p;
@@ -113,9 +131,11 @@ int add_in_front(Grid *map, SnakeNode *head, int direction){ // 0/1/2(what is in
     return v;
 }
 
-void remove_tail(Grid *map, SnakeNode *tail){
-    *get_block(map->values, tail->coordinates) = 0;
-    free(tail);
+void remove_tail(Grid *map, Snake *snake){
+    if(snake->count <= 0) return;
+    *get_block(map->values, snake->segments[0].coordinates) = 0;
+    memmove(&snake->segments[0], &snake->segments[1], (snake->count - 1) * sizeof(SnakeSegment));
+    snake->count--;
 }
 
 Settings menu(Settings settings, int best_score){
@@ -157,27 +177,23 @@ int game(Settings settings, int *best_score){
     if (map.values == NULL) return 1;
     
     //player
-    SnakeNode *tail, *head, *tmp;
+    Snake snake;
     int direction = 0, prev = 0;
     GameState state = {startLength, 1};
     
-    head = malloc(sizeof(SnakeNode));
-    if (head == NULL) {
+    if(init_snake(&snake, startPosition) == -1) {
         free_grid(&map);
         return 1;
     }
-    *head = (SnakeNode){startPosition, NULL};
-    tail = head;
 
     *get_block(map.values, startPosition) = 1;
     
-    for (int i = 0; i < startLength - 1; i++){
-        if (add_in_front(&map, head, direction) == -1) {
+    for(i = 0; i < startLength - 1; i++){
+        if(add_in_front(&map, &snake, direction) == -1) {
             free_grid(&map);
-            free_snake(tail);
+            free_snake(&snake);
             return 1;
         }
-        head  = head->next;
     }
 
     spawn_apples(&map, 1);
@@ -191,7 +207,7 @@ int game(Settings settings, int *best_score){
 
             ClearBackground(RAYWHITE);
 
-            raylib_draw_game_screen(&map, tail, state, *best_score);
+            raylib_draw_game_screen(&map, &snake, state, *best_score);
 
         EndDrawing();
         
@@ -224,35 +240,25 @@ int game(Settings settings, int *best_score){
                 continue;
             }
 
-            if((prev+direction) % 2 == 0) direction = prev; 
-            
-            //if((direction == 0 && head->coordinates.y > 0            && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y-1}) == 1) || 
-            //   (direction == 2 && head->coordinates.y < map.size.y-1 && *get_block(map.values, (Vector2d){head->coordinates.x, head->coordinates.y+1}) == 1) ||
-            //   (direction == 3 && head->coordinates.x > 0            && *get_block(map.values, (Vector2d){head->coordinates.x-1, head->coordinates.y}) == 1) || 
-            //   (direction == 1 && head->coordinates.x < map.size.x-1 && *get_block(map.values, (Vector2d){head->coordinates.x+1, head->coordinates.y}) == 1)) direction = prev;
-               
+            if((prev+direction) % 2 == 0) direction = prev;
+
             if(i == 0){
                 prev = direction;
-                code = add_in_front(&map, head, direction);
+                code = add_in_front(&map, &snake, direction);
                 
                 if(code == -1) {
                     state.mode = 3;
                     continue;
-                } else if (code == 1 && (head->next->coordinates.x != tail->coordinates.x || head->next->coordinates.y != tail->coordinates.y)) {
-                    state.mode = 3;
-                    head = head->next;
-                    tmp = tail->next;
-                    remove_tail(&map, tail);
-                    tail = tmp;
-                    continue;                    
                 } else if (code == 1) {
-                    tmp = tail->next;
-                    remove_tail(&map, tail);
-                    tail = tmp;
-                    *get_block(map.values, head->next->coordinates) = 1;
-                } 
-                
-                head = head->next;
+                    Vector2d new_head = snake.segments[snake.count - 1].coordinates;
+                    Vector2d old_tail = snake.segments[0].coordinates;
+                    remove_tail(&map, &snake);
+                    if (new_head.x != old_tail.x || new_head.y != old_tail.y) {
+                        state.mode = 3;
+                        continue;
+                    }
+                    *get_block(map.values, new_head) = 1;
+                }
                 
                 if (code == 2) {
                     state.score++;
@@ -268,9 +274,7 @@ int game(Settings settings, int *best_score){
                     iterationTime = 1.0 / settings.speed - state.score / 200.0;
                     if(iterationTime < 0.08) iterationTime = 0.08;
                 } else if (code == 0) {
-                    tmp = tail->next;
-                    remove_tail(&map, tail);
-                    tail = tmp;
+                    remove_tail(&map, &snake);
                 }
             }
             i++;
@@ -280,7 +284,7 @@ int game(Settings settings, int *best_score){
     
     //end
     free_grid(&map);
-    free_snake(tail);
+    free_snake(&snake);
     
     return 0;
 }
