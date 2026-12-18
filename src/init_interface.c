@@ -3,6 +3,6 @@
 
 
 int init_window(Vector2d screen_size){
-    InitWindow(screen_size.x, screen_size.y, "raylib [core] example - input keys");
+    InitWindow(screen_size.x, screen_size.y, "Snake");
     return 0;
 }
